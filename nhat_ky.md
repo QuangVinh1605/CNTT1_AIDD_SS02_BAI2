@@ -5,6 +5,7 @@ Mỗi lượt gửi yêu cầu cho agent (phần A, B, C) ghi một dòng; cột
 | Lượt | Phần | Commit trước khi giao | Chế độ | Tệp agent đổi | Kết quả npm test | Quyết định | Lý do và bằng chứng |
 |---|---|---|---|---|---|---|---|
 | 1 | A | `976bc5f` | Hỏi trước (Manual) | `src/filters.js` | tests 14, pass 7, fail 7 | Giữ | Diff chỉ sửa hàm `filterByStatus` trong `src/filters.js`, giữ nguyên `todayLocal`/`overdue`; 4 test cũ + 3 test phần A qua; thử `node -e` với `' Done '`, `'ACTIVE'`, `null`, `123`, `done: 'false'`, `done: 1` đều trả mảng mới đúng quy tắc. |
+| 2 | B | `2cd8e5d` | Hỏi trước (Manual) | `src/report.js` | tests 14, pass 9, fail 5 | Giữ | Diff chỉ thêm `toLocalDateString` và thân `countOverdueByAssignee` trong `src/report.js`; 9 test (cũ + A + B) qua; thử `node -e` trên 4 múi giờ (`UTC`, `Asia/Ho_Chi_Minh`, `America/New_York`, `Asia/Tokyo`) với `00:30`, `'2026-12-07T20:00:00Z'`, `due`/`assignee` rỗng hoặc thừa dấu cách, `done: 'false'`/`1` và `now` lỗi đều đúng. |
 
 ## Yêu cầu đã gửi
 
@@ -15,3 +16,10 @@ Cài đặt hàm `filterByStatus(tasks, status)` trong `src/filters.js` (không 
 - Một việc đã xong khi và chỉ khi `done === true`; mọi giá trị khác (`false`, không có trường `done`, `'false'`, `1`) là chưa xong.
 - `status` bỏ khoảng trắng hai đầu, không phân biệt hoa thường (`'all'` trả mọi việc, `'active'` trả việc chưa xong, `'done'` trả việc đã xong; giá trị khác, không truyền, `null`, số thì trả mọi việc, không báo lỗi).
 - Luôn trả mảng mới, giữ thứ tự ban đầu và không làm thay đổi `tasks` hay phần tử bên trong.
+
+### Lượt 2
+Cài đặt hàm `countOverdueByAssignee(tasks, now)` trong `src/report.js` (không sửa tệp khác):
+- Một việc đã xong khi và chỉ khi `done === true`; các giá trị khác (`false`, thiếu `done`, `'false'`, `1`) là chưa xong.
+- Việc quá hạn là việc chưa xong và có `due` dạng `YYYY-MM-DD` trước ngày của `now` theo giờ máy (đúng ngày hôm nay chưa quá hạn; hạn `null`, rỗng hoặc thiếu `due` thì bỏ qua).
+- `assignee` bỏ khoảng trắng hai đầu; nếu rỗng, `null` hoặc thiếu thì ghi `'Chưa giao'`. Chỉ giữ người có ít nhất 1 việc quá hạn (không ai thì trả `{}`).
+- Hoạt động đúng ở mọi múi giờ theo đúng `now` truyền vào; nếu `now` không phải `Date` hợp lệ thì ném `Error` với thông báo `Thời điểm không hợp lệ`. Không sửa danh sách hay phần tử truyền vào.
